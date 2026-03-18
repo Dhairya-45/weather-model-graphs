@@ -206,16 +206,24 @@ def test_create_decode_mask(kind):
     # ~= 20 mesh nodes in bottom layer in each direction
     mesh_node_distance = 0.05
 
-    unfiltered_graph = fn(coords=xy, mesh_node_distance=mesh_node_distance)
+    unfiltered_graph = fn(coords=xy,    mesh_node_distance=mesh_node_distance)
 
-    # Filter to only 20 / 100 grid nodes
+# Filter to only 20 / 100 grid nodes
     decode_mask = np.concatenate((np.ones(20), np.zeros(80))).astype(bool)
     filtered_graph = fn(
-        coords=xy, mesh_node_distance=mesh_node_distance, decode_mask=decode_mask
-    )
+    coords=xy, mesh_node_distance=mesh_node_distance, decode_mask=decode_mask
+)
 
     # Check that some filtering has been performed
-    assert len(filtered_graph.edges) < len(unfiltered_graph.edges)
+    unfiltered_components = wmg.split_graph_by_edge_attribute(
+        graph=unfiltered_graph, attr="component"
+    )
+    filtered_components = wmg.split_graph_by_edge_attribute(
+        graph=filtered_graph, attr="component"
+    )
+
+    # Check that decode_mask only reduces m2g edges
+    assert len(filtered_components["m2g"].edges) < len(unfiltered_components["m2g"].edges)
 
 
 @pytest.mark.parametrize("kind", ["graphcast", "oskarsson_hierarchical"])
